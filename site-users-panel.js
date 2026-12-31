@@ -525,7 +525,7 @@
       var thumb = safeImgUrl(it.coverImage);
       var meta =
         itemType === 'album'
-          ? (it.eventCount || 0) + ' event(s)'
+          ? (it.eventCount || 0) + ' event(s) · ' + (it.photoCount || 0) + ' photo(s) (applies to all events inside)'
           : (it.photoCount || 0) + ' photo(s)' + (it.date ? ' · ' + it.date : '');
 
       parts.push('<div class="zsu-item-row">');
@@ -882,7 +882,7 @@
             html.push(
               '<div class="zsu-item-row" style="opacity:.85;"><div class="zsu-item-top"><div class="zsu-item-left"><div>' +
                 '<p class="zsu-item-title">' + esc(pe.title) + '</p>' +
-                '<p class="zsu-item-meta">' + esc(pe.itemType) + ' · ' + (pe.photoCount || 0) + ' item(s) · Expired ' + esc(pe.accessEndDate || '') + '</p>' +
+                '<p class="zsu-item-meta">' + esc(pe.itemType) + ' · ' + (pe.photoCount || 0) + ' photo(s) · Expired ' + esc(pe.accessEndDate || '') + ' (Deleted from DB + R2)</p>' +
               '</div></div><span class="zsu-badge zsu-badge-expired">Archived</span></div></div>'
             );
           });
