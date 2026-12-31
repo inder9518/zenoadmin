@@ -1,0 +1,175 @@
+/* Zeno Gallery Studio Control Panel — Modern SaaS UI Theme v1 */
+:root {
+  --zadm-bg: #f1f4f9;
+  --zadm-surface: #ffffff;
+  --zadm-surface-soft: #f8fafc;
+  --zadm-border: #e2e8f0;
+  --zadm-border-strong: #cbd5e1;
+  --zadm-ink: #0f172a;
+  --zadm-muted: #64748b;
+  --zadm-accent: #4f46e5;
+  --zadm-accent-2: #0ea5e9;
+  --zadm-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --zadm-shadow-md: 0 10px 30px -10px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --zadm-shadow-lg: 0 24px 56px -18px rgba(15, 23, 42, 0.22);
+}
+
+html,
+body {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(79, 70, 229, 0.07) 0%, transparent 42%),
+    radial-gradient(circle at 100% 0%, rgba(14, 165, 233, 0.08) 0%, transparent 38%),
+    var(--zadm-bg) !important;
+  color: var(--zadm-ink) !important;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Polished Slim Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Refined Sidebar Shell */
+aside {
+  background: linear-gradient(180deg, #0f172a 0%, #111c34 100%) !important;
+  border-right: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.14) !important;
+}
+aside h1,
+aside h2,
+aside h3,
+aside strong {
+  color: #f8fafc !important;
+}
+aside p,
+aside small {
+  color: #94a3b8 !important;
+}
+aside nav button {
+  border-radius: 12px !important;
+  color: #cbd5e1 !important;
+  font-weight: 600 !important;
+  transition: all 0.16s ease !important;
+}
+aside nav button:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+aside nav button.bg-sky-500,
+aside nav button.bg-blue-600,
+aside nav button.bg-indigo-600,
+aside nav button[class*="bg-sky-500"],
+aside nav button[class*="bg-blue-600"],
+aside nav button[class*="bg-indigo-600"] {
+  background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.55) !important;
+}
+aside nav button svg {
+  opacity: 0.92;
+}
+aside #zsu-nav-badge {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+
+/* Sticky Top Header Bar */
+header {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-bottom: 1px solid var(--zadm-border) !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03) !important;
+}
+
+/* Glass / Elevated Surface Cards */
+.liquid-glass-card,
+main .bg-white.rounded-2xl,
+main .bg-white.rounded-3xl,
+main [class*="bg-white/9"],
+main [class*="bg-white/8"] {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow: var(--zadm-shadow-sm) !important;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.liquid-glass-card:hover {
+  box-shadow: var(--zadm-shadow-md) !important;
+  border-color: #d5dde9 !important;
+}
+
+/* Crisp Form Controls */
+main input[type="text"],
+main input[type="email"],
+main input[type="password"],
+main input[type="search"],
+main input[type="date"],
+main input[type="url"],
+main input[type="number"],
+main textarea,
+main select {
+  border-radius: 12px !important;
+  border-color: var(--zadm-border-strong) !important;
+  background: #ffffff !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+main input:focus,
+main textarea:focus,
+main select:focus {
+  border-color: var(--zadm-accent) !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+  outline: none !important;
+}
+
+/* Elevated Primary Buttons */
+button.bg-sky-500,
+button.bg-sky-600,
+button.bg-blue-600,
+button.bg-indigo-600 {
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.45) !important;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease !important;
+}
+button.bg-sky-500:hover,
+button.bg-sky-600:hover,
+button.bg-blue-600:hover,
+button.bg-indigo-600:hover {
+  filter: brightness(1.05);
+}
+
+/* Better Sidebar Logout / Bottom Button Contrast */
+aside button[class*="rose"],
+aside button[class*="red"] {
+  background: rgba(244, 63, 94, 0.14) !important;
+  color: #fda4af !important;
+  border: 1px solid rgba(244, 63, 94, 0.25) !important;
+}
+aside button[class*="rose"]:hover,
+aside button[class*="red"]:hover {
+  background: rgba(244, 63, 94, 0.25) !important;
+  color: #ffe4e6 !important;
+}
+
+/* Keep White Text Inside Dark Sidebar Footer Buttons */
+aside > div:last-child button:not([class*="rose"]):not([class*="red"]) {
+  color: #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+aside > div:last-child button:not([class*="rose"]):not([class*="red"]):hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}

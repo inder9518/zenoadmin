@@ -1,5 +1,5 @@
 (function () {
-  var STYLE_ID = 'zeno-site-users-styles';
+  var STYLE_ID = 'zeno-site-users-styles-v7';
 
   function getApiBase() {
     try {
@@ -57,6 +57,19 @@
     if (d.length === 10) return '+91' + d;
     if (d.length === 11 && d.startsWith('0')) return '+91' + d.slice(1);
     return String(raw || '').replace(/[^\d+]/g, '');
+  }
+
+  function getOrgProfile(u) {
+    var o = (u && u.organizerProfile) || {};
+    var team = Array.isArray(o.teamMembers) ? o.teamMembers.slice(0, 5) : [];
+    return {
+      title: String(o.title || '').trim(),
+      bio: String(o.bio || '').trim(),
+      instagram: String(o.instagram || '').replace(/^@+/, '').trim(),
+      aboutLabel: String(o.aboutLabel || '').trim() || 'About Organizer',
+      eventAboutLabel: String(o.eventAboutLabel || '').trim() || 'About Event',
+      teamMembers: team,
+    };
   }
 
   function getPermLabels(u) {
@@ -143,83 +156,117 @@
 
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
+    var old = document.getElementById('zeno-site-users-styles');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
     var style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = [
-      '.zsu-wrap { display: flex; flex-direction: column; gap: 18px; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #0f172a; }',
-      '.zsu-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }',
-      '.zsu-title { font-size: 20px; font-weight: 800; margin: 0; color: #0f172a; letter-spacing: -0.02em; }',
-      '.zsu-sub { font-size: 12px; color: #64748b; margin: 4px 0 0; max-width: 680px; line-height: 1.5; }',
-      '.zsu-btn { border: 1px solid #e2e8f0; background: #fff; color: #0f172a; padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .16s ease; }',
-      '.zsu-btn:hover { border-color: #0ea5e9; color: #0284c7; transform: translateY(-1px); }',
+      '.zsu-wrap { display: flex; flex-direction: column; gap: 20px; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #0f172a; }',
+      '.zsu-hero { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #1d4ed8 100%); border-radius: 26px; padding: 24px 26px; color: #fff; box-shadow: 0 20px 44px -18px rgba(15,23,42,.45); position: relative; overflow: hidden; }',
+      '.zsu-hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(56,189,248,.35) 0%, transparent 70%); pointer-events: none; }',
+      '.zsu-hero-top { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }',
+      '.zsu-title { font-size: 22px; font-weight: 800; margin: 0; color: #fff; letter-spacing: -0.025em; }',
+      '.zsu-sub { font-size: 12.5px; color: rgba(226,232,240,.88); margin: 5px 0 0; max-width: 680px; line-height: 1.5; }',
+      '.zsu-stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-top: 18px; }',
+      '.zsu-stat { background: rgba(255,255,255,0.1); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 12px 14px; }',
+      '.zsu-stat-label { font-size: 10.5px; color: rgba(226,232,240,.82); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 0; }',
+      '.zsu-stat-val { font-size: 23px; font-weight: 800; color: #fff; margin: 3px 0 0; letter-spacing: -0.03em; }',
+      '.zsu-btn { border: 1px solid #e2e8f0; background: #fff; color: #0f172a; padding: 8px 13px; border-radius: 11px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all .16s ease; text-decoration: none; }',
+      '.zsu-btn:hover { border-color: #6366f1; color: #4338ca; transform: translateY(-1px); }',
       '.zsu-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }',
-      '.zsu-btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(37,99,235,.22); }',
+      '.zsu-btn-hero { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.28); color: #fff; }',
+      '.zsu-btn-hero:hover { background: rgba(255,255,255,.24); color: #fff; border-color: rgba(255,255,255,.45); }',
+      '.zsu-btn-primary { background: linear-gradient(135deg, #4f46e5, #2563eb); color: #fff; border-color: transparent; box-shadow: 0 8px 18px -6px rgba(79,70,229,.55); }',
       '.zsu-btn-primary:hover { color: #fff; filter: brightness(1.06); }',
-      '.zsu-btn-indigo { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; width: 100%; justify-content: center; }',
-      '.zsu-btn-indigo:hover { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }',
+      '.zsu-btn-indigo { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; font-size: 11.5px; padding: 9px 10px; }',
+      '.zsu-btn-indigo:hover { background: #e0e7ff; color: #312e81; border-color: #a5b4fc; }',
+      '.zsu-btn-slate { background: #0f172a; color: #fff; border-color: #0f172a; font-size: 11.5px; padding: 9px 10px; }',
+      '.zsu-btn-slate:hover { background: #1e293b; color: #fff; border-color: #1e293b; }',
       '.zsu-btn-danger { background: #fff1f2; color: #be123c; border-color: #fecdd3; }',
+      '.zsu-btn-danger:hover { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }',
       '.zsu-btn-purge { background: #fef3c7; color: #92400e; border-color: #fde68a; }',
-      '.zsu-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }',
-      '.zsu-stat { background: rgba(255,255,255,0.9); border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px 16px; box-shadow: 0 4px 12px rgba(15,23,42,.04); }',
-      '.zsu-stat-label { font-size: 11px; color: #64748b; font-weight: 600; margin: 0; }',
-      '.zsu-stat-val { font-size: 22px; font-weight: 800; color: #0f172a; margin: 4px 0 0; }',
-      '.zsu-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }',
-      '.zsu-search { flex: 1 1 240px; max-width: 360px; padding: 9px 14px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; outline: none; }',
-      '.zsu-search:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,.12); }',
+      '.zsu-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border: 1px solid #e2e8f0; padding: 12px 14px; border-radius: 18px; box-shadow: 0 2px 10px rgba(15,23,42,.03); }',
+      '.zsu-search { flex: 1 1 260px; max-width: 380px; padding: 9px 14px; border-radius: 11px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 12.5px; outline: none; font-weight: 500; }',
+      '.zsu-search:focus { border-color: #4f46e5; background: #fff; box-shadow: 0 0 0 3px rgba(79,70,229,.12); }',
       '.zsu-filters { display: flex; flex-wrap: wrap; gap: 6px; }',
-      '.zsu-pill { padding: 6px 12px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: 11px; font-weight: 700; cursor: pointer; }',
-      '.zsu-pill.active { background: #0284c7; color: #fff; border-color: #0284c7; }',
-      '.zsu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }',
-      '.zsu-card { background: rgba(255,255,255,0.95); border: 1px solid #e2e8f0; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 13px; box-shadow: 0 6px 20px rgba(15,23,42,.05); }',
+      '.zsu-pill { padding: 6px 12px; border-radius: 999px; border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; font-size: 11px; font-weight: 700; cursor: pointer; transition: all .15s ease; }',
+      '.zsu-pill:hover { border-color: #cbd5e1; color: #0f172a; }',
+      '.zsu-pill.active { background: #0f172a; color: #fff; border-color: #0f172a; }',
+      '.zsu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; }',
+      '.zsu-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 13px; box-shadow: 0 8px 24px -12px rgba(15,23,42,.12); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }',
+      '.zsu-card:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -18px rgba(15,23,42,.22); border-color: #cbd5e1; }',
       '.zsu-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }',
-      '.zsu-user-info { display: flex; align-items: center; gap: 11px; min-width: 0; }',
-      '.zsu-avatar { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0; flex-shrink: 0; background: #e2e8f0; }',
-      '.zsu-avatar-fallback { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg,#2563eb,#7c3aed); color: #fff; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }',
-      '.zsu-name { font-size: 14px; font-weight: 800; color: #0f172a; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '.zsu-email { font-size: 11px; color: #475569; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
-      '.zsu-phone-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; color: #334155; font-weight: 600; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; }',
-      '.zsu-phone-link { text-decoration: none; font-weight: 700; padding: 3px 8px; border-radius: 8px; font-size: 10px; }',
+      '.zsu-user-info { display: flex; align-items: center; gap: 12px; min-width: 0; }',
+      '.zsu-avatar { width: 48px; height: 48px; border-radius: 16px; object-fit: cover; border: 2px solid #e2e8f0; flex-shrink: 0; background: #e2e8f0; }',
+      '.zsu-avatar-fallback { width: 48px; height: 48px; border-radius: 16px; background: linear-gradient(135deg,#4f46e5,#0ea5e9); color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }',
+      '.zsu-name { font-size: 14.5px; font-weight: 800; color: #0f172a; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.zsu-email { font-size: 11px; color: #64748b; margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.zsu-role { font-size: 10.5px; color: #4338ca; font-weight: 700; margin: 2px 0 0; }',
+      '.zsu-phone-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: #334155; font-weight: 600; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 13px; padding: 8px 10px; }',
+      '.zsu-phone-link { text-decoration: none; font-weight: 700; padding: 3px 8px; border-radius: 8px; font-size: 10px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }',
       '.zsu-call { background: #eff6ff; color: #1d4ed8; }',
       '.zsu-wa { background: #ecfdf5; color: #047857; }',
       '.zsu-mail { background: #eef2ff; color: #4338ca; }',
-      '.zsu-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 4px 9px; border-radius: 999px; flex-shrink: 0; }',
+      '.zsu-ig { background: #fdf2f8; color: #be185d; }',
+      '.zsu-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; flex-shrink: 0; }',
       '.zsu-badge-verified { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }',
       '.zsu-badge-expired { background: #ffe4e6; color: #be123c; border: 1px solid #fda4af; }',
       '.zsu-badge-upcoming { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }',
       '.zsu-badge-pending { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }',
       '.zsu-badge-none { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }',
-      '.zsu-counts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; font-weight: 700; color: #475569; }',
-      '.zsu-count-chip { background: #f1f5f9; padding: 3px 8px; border-radius: 8px; }',
-      '.zsu-count-past { background: #fef3c7; color: #92400e; }',
-      '.zsu-perms-title { font-size: 10px; font-weight: 800; color: #334155; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }',
-      '.zsu-perms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }',
-      '.zsu-perm { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; font-size: 11px; font-weight: 700; color: #1e293b; user-select: none; }',
+      '.zsu-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }',
+      '.zsu-count-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 7px 6px; text-align: center; }',
+      '.zsu-count-box strong { display: block; font-size: 14px; font-weight: 800; color: #0f172a; line-height: 1.1; }',
+      '.zsu-count-box span { font-size: 9.5px; color: #64748b; font-weight: 700; text-transform: uppercase; }',
+      '.zsu-count-box.past { background: #fffbeb; border-color: #fde68a; }',
+      '.zsu-count-box.past strong { color: #b45309; }',
+      '.zsu-org-box { background: linear-gradient(135deg,#f8fafc 0%,#eef2ff 100%); border: 1px solid #e0e7ff; border-radius: 15px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }',
+      '.zsu-label-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }',
+      '.zsu-lbl-chip { font-size: 10px; font-weight: 700; background: #fff; border: 1px solid #c7d2fe; color: #3730a3; padding: 3px 8px; border-radius: 999px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '.zsu-lbl-chip b { color: #64748b; font-weight: 600; margin-right: 3px; }',
+      '.zsu-team-mini { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; font-weight: 700; color: #334155; }',
+      '.zsu-stack { display: flex; align-items: center; }',
+      '.zsu-stack-av { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; object-fit: cover; background: linear-gradient(135deg,#4f46e5,#0ea5e9); color: #fff; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-left: -6px; flex-shrink: 0; }',
+      '.zsu-stack-av:first-child { margin-left: 0; }',
+      '.zsu-dual-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }',
+      '.zsu-perms-title { font-size: 10px; font-weight: 800; color: #475569; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }',
+      '.zsu-perms { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }',
+      '.zsu-perm { display: flex; align-items: flex-start; gap: 7px; padding: 8px 9px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; font-size: 11px; font-weight: 700; color: #1e293b; user-select: none; transition: all .14s ease; }',
       '.zsu-perm.on { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }',
       '.zsu-perm.face.on { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }',
-      '.zsu-perm input { margin: 2px 0 0; accent-color: #2563eb; cursor: pointer; }',
+      '.zsu-perm input { margin: 2px 0 0; accent-color: #4f46e5; cursor: pointer; }',
       '.zsu-perm.face input { accent-color: #7c3aed; }',
-      '.zsu-perm small { display: block; font-size: 10px; font-weight: 500; color: #64748b; margin-top: 2px; line-height: 1.25; }',
+      '.zsu-perm small { display: block; font-size: 9.5px; font-weight: 500; color: #64748b; margin-top: 2px; line-height: 1.25; }',
       '.zsu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #f1f5f9; }',
-      '.zsu-actions .zsu-btn-primary { flex: 1 1 auto; justify-content: center; }',
-      '.zsu-empty { background: rgba(255,255,255,.9); border: 1px solid #e2e8f0; border-radius: 24px; padding: 48px 20px; text-align: center; }',
-      '.zsu-alert { padding: 12px 14px; border-radius: 14px; font-size: 12px; font-weight: 600; }',
+      '.zsu-actions .zsu-btn-primary { flex: 1 1 auto; }',
+      '.zsu-empty { background: #fff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 48px 20px; text-align: center; }',
+      '.zsu-alert { padding: 12px 16px; border-radius: 14px; font-size: 12px; font-weight: 600; }',
       '.zsu-alert-err { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; }',
       '.zsu-alert-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }',
-      '.zsu-modal-bg { position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,.5); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }',
-      '.zsu-modal { background: #fff; border-radius: 24px; width: 100%; max-width: 760px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(15,23,42,.28); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }',
-      '.zsu-modal-head { padding: 18px 22px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }',
-      '.zsu-modal-body { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }',
+      '.zsu-modal-bg { position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,.58); backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 16px; }',
+      '.zsu-modal { background: #fff; border-radius: 26px; width: 100%; max-width: 780px; max-height: 89vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 30px 70px rgba(15,23,42,.34); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }',
+      '.zsu-modal-head { padding: 20px 24px; background: linear-gradient(135deg,#0f172a,#1e1b4b); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; }',
+      '.zsu-modal-body { padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; background: #f8fafc; }',
       '.zsu-sec-title { font-size: 11px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; }',
-      '.zsu-item-row { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }',
+      '.zsu-item-row { border: 1px solid #e2e8f0; background: #fff; border-radius: 16px; padding: 13px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 8px rgba(15,23,42,.03); }',
       '.zsu-item-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }',
       '.zsu-item-left { display: flex; align-items: center; gap: 10px; min-width: 0; }',
-      '.zsu-item-thumb { width: 52px; height: 38px; border-radius: 9px; object-fit: cover; background: #e2e8f0; flex-shrink: 0; }',
+      '.zsu-item-thumb { width: 54px; height: 40px; border-radius: 10px; object-fit: cover; background: #e2e8f0; flex-shrink: 0; }',
       '.zsu-item-title { font-size: 13px; font-weight: 800; color: #0f172a; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
       '.zsu-item-meta { font-size: 11px; color: #64748b; margin: 2px 0 0; }',
       '.zsu-item-dates { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px; align-items: end; }',
       '.zsu-item-dates label { display: block; font-size: 10px; font-weight: 700; color: #475569; margin-bottom: 3px; text-transform: uppercase; }',
-      '.zsu-item-dates input { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 9px; border: 1px solid #cbd5e1; background: #fff; font-size: 11px; font-weight: 600; }',
-      '@media (max-width: 640px) { .zsu-perms, .zsu-grid { grid-template-columns: 1fr; } .zsu-item-dates { grid-template-columns: 1fr 1fr; } }',
+      '.zsu-item-dates input { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 11px; font-weight: 600; }',
+      '.zsu-org-hero { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 18px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }',
+      '.zsu-org-photo { width: 84px; height: 84px; border-radius: 22px; object-fit: cover; border: 3px solid #e0e7ff; background: linear-gradient(135deg,#4f46e5,#0ea5e9); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; flex-shrink: 0; }',
+      '.zsu-label-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }',
+      '.zsu-label-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; }',
+      '.zsu-label-card p { margin: 0 0 8px; font-size: 10.5px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }',
+      '.zsu-preview-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 800; }',
+      '.zsu-team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }',
+      '.zsu-team-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }',
+      '.zsu-team-photo { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid #e0e7ff; background: linear-gradient(135deg,#eef2ff,#dbeafe); color: #3730a3; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; }',
+      '@media (max-width: 640px) { .zsu-perms, .zsu-grid, .zsu-dual-btns, .zsu-label-grid { grid-template-columns: 1fr; } .zsu-item-dates { grid-template-columns: 1fr 1fr; } .zsu-counts { grid-template-columns: repeat(2, 1fr); } }',
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -240,13 +287,13 @@
     drafts: {},
     savingId: null,
     root: null,
-    // Per-user Items & Dates modal state
     itemsModalUser: null,
     itemsLoading: false,
     itemsData: { events: [], albums: [], galleries: [], pastEvents: [] },
     itemsMsg: '',
     itemsErr: '',
     savingItemKey: null,
+    orgModalUser: null,
   };
 
   function getDraft(user) {
@@ -277,6 +324,10 @@
       state.users = Array.isArray(data.users) ? data.users : [];
       state.drafts = {};
       state.users.forEach(function (u) { getDraft(u); });
+      if (state.orgModalUser) {
+        var freshOrg = state.users.find(function (x) { return x.id === state.orgModalUser.id; });
+        state.orgModalUser = freshOrg || null;
+      }
       updateNavBadge(state.users.length);
     } catch (err) {
       state.error = err.message || 'Failed to load website accounts.';
@@ -287,6 +338,7 @@
   }
 
   async function openUserItemsModal(user) {
+    state.orgModalUser = null;
     state.itemsModalUser = user;
     state.itemsLoading = true;
     state.itemsErr = '';
@@ -348,7 +400,6 @@
         ? 'Dates updated successfully!'
         : 'Expiry cleared (item has no expiry now).';
 
-      // Refresh modal items + main user counts
       await openUserItemsModal(user);
       fetchUsers();
     } catch (err) {
@@ -390,7 +441,7 @@
         return u.id === userId ? data.user : u;
       });
       state.drafts[userId] = Object.assign({}, data.user.permissions);
-      state.notice = 'Verified & saved access for ' + data.user.name + '. Set event validity dates inside "Manage Events & Dates".';
+      state.notice = 'Verified & saved access for ' + data.user.name + '. Set event validity dates inside "Events & Dates".';
       state.lastVerifiedUser = data.user;
     } catch (err) {
       state.error = err.message || 'Could not save access.';
@@ -511,36 +562,50 @@
     var pending = state.users.filter(function (u) { return u.verificationStatus !== 'verified'; }).length;
     var verifiedCnt = state.users.filter(function (u) { return u.verificationStatus === 'verified'; }).length;
     var faceCnt = state.users.filter(function (u) { return u.permissions && u.permissions.faceSearch; }).length;
+    var teamTotal = state.users.reduce(function (acc, u) {
+      return acc + getOrgProfile(u).teamMembers.length;
+    }, 0);
 
     var q = state.search.trim().toLowerCase();
     var filtered = state.users.filter(function (u) {
+      var org = getOrgProfile(u);
       if (state.filter === 'pending' && u.verificationStatus === 'verified') return false;
       if (state.filter === 'verified' && u.verificationStatus !== 'verified') return false;
       if (state.filter === 'face' && !(u.permissions && u.permissions.faceSearch)) return false;
+      if (state.filter === 'team' && org.teamMembers.length === 0) return false;
       if (!q) return true;
+      var teamText = org.teamMembers.map(function (m) { return (m.name || '') + ' ' + (m.role || ''); }).join(' ').toLowerCase();
       return (
         String(u.name || '').toLowerCase().includes(q) ||
         String(u.email || '').toLowerCase().includes(q) ||
-        String(u.phone || '').toLowerCase().includes(q)
+        String(u.phone || '').toLowerCase().includes(q) ||
+        org.title.toLowerCase().includes(q) ||
+        org.aboutLabel.toLowerCase().includes(q) ||
+        org.eventAboutLabel.toLowerCase().includes(q) ||
+        teamText.includes(q)
       );
     });
 
     var html = [];
     html.push('<div class="zsu-wrap">');
-    html.push('<div class="zsu-top">');
+
+    // Hero Banner with Live KPI Strip
+    html.push('<div class="zsu-hero">');
+    html.push('<div class="zsu-hero-top">');
     html.push('<div>');
-    html.push('<h2 class="zsu-title">User Accounts &amp; Access (' + total + ')</h2>');
-    html.push('<p class="zsu-sub">Verify website users and grant module permissions. Click <strong>Manage Events &amp; Dates</strong> on any user to view their Events, Master Albums &amp; Private Galleries and set individual From → Expiry dates per event.</p>');
+    html.push('<h2 class="zsu-title">Creator Accounts, Permissions &amp; Teams</h2>');
+    html.push('<p class="zsu-sub">Verify Google signups, inspect every user&rsquo;s Organizer Profile, custom About button labels &amp; Team Members (up to 5), grant module permissions, and set per-event expiry dates.</p>');
     html.push('</div>');
-    html.push('<button type="button" class="zsu-btn" data-zsu-refresh="1">↻ Refresh</button>');
+    html.push('<button type="button" class="zsu-btn zsu-btn-hero" data-zsu-refresh="1">↻ Refresh Live Data</button>');
     html.push('</div>');
 
     html.push('<div class="zsu-stats">');
     html.push('<div class="zsu-stat"><p class="zsu-stat-label">Total Accounts</p><p class="zsu-stat-val">' + total + '</p></div>');
-    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Needs Verification</p><p class="zsu-stat-val" style="color:#b45309">' + pending + '</p></div>');
-    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Verified Users</p><p class="zsu-stat-val" style="color:#047857">' + verifiedCnt + '</p></div>');
-    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Face AI Access</p><p class="zsu-stat-val" style="color:#6d28d9">' + faceCnt + '</p></div>');
-    html.push('</div>');
+    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Pending Verify</p><p class="zsu-stat-val" style="color:#fde68a">' + pending + '</p></div>');
+    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Verified Active</p><p class="zsu-stat-val" style="color:#86efac">' + verifiedCnt + '</p></div>');
+    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Face AI Users</p><p class="zsu-stat-val" style="color:#ddd6fe">' + faceCnt + '</p></div>');
+    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Team Members</p><p class="zsu-stat-val" style="color:#bae6fd">' + teamTotal + '</p></div>');
+    html.push('</div></div>');
 
     if (state.error) html.push('<div class="zsu-alert zsu-alert-err">' + esc(state.error) + '</div>');
     if (state.notice) {
@@ -548,37 +613,39 @@
       html.push('<span>' + esc(state.notice) + '</span>');
       if (state.lastVerifiedUser) {
         html.push('<span style="display:inline-flex;flex-wrap:wrap;gap:6px;">');
-        html.push('<a class="zsu-btn" style="background:#4338ca;color:#fff;border-color:#4338ca;text-decoration:none;padding:6px 12px;" href="' + esc(buildMailtoHref(state.lastVerifiedUser)) + '">✉ Send Verification Email</a>');
+        html.push('<a class="zsu-btn" style="background:#4f46e5;color:#fff;border-color:#4f46e5;padding:6px 12px;" href="' + esc(buildMailtoHref(state.lastVerifiedUser)) + '">✉ Send Verification Email</a>');
         if (state.lastVerifiedUser.phone) {
-          html.push('<a class="zsu-btn" style="background:#059669;color:#fff;border-color:#059669;text-decoration:none;padding:6px 12px;" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + esc(normalizeWa(state.lastVerifiedUser.phone)) + '?text=' + encodeURIComponent(buildWhatsAppMessage(state.lastVerifiedUser)) + '">WhatsApp User</a>');
+          html.push('<a class="zsu-btn" style="background:#059669;color:#fff;border-color:#059669;padding:6px 12px;" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + esc(normalizeWa(state.lastVerifiedUser.phone)) + '?text=' + encodeURIComponent(buildWhatsAppMessage(state.lastVerifiedUser)) + '">WhatsApp User</a>');
         }
         html.push('</span>');
       }
       html.push('</div>');
     }
 
+    // Controls Toolbar
     html.push('<div class="zsu-controls">');
-    html.push('<input type="search" class="zsu-search" data-zsu-search="1" placeholder="Search by name, email, or phone..." value="' + esc(state.search) + '" />');
+    html.push('<input type="search" class="zsu-search" data-zsu-search="1" placeholder="Search name, email, phone, label or team member..." value="' + esc(state.search) + '" />');
     html.push('<div class="zsu-filters">');
     [
       ['all', 'All (' + total + ')'],
       ['pending', 'Unverified (' + pending + ')'],
       ['verified', 'Verified (' + verifiedCnt + ')'],
       ['face', 'Face AI (' + faceCnt + ')'],
+      ['team', 'Has Team'],
     ].forEach(function (pair) {
       html.push('<button type="button" class="zsu-pill ' + (state.filter === pair[0] ? 'active' : '') + '" data-zsu-filter="' + pair[0] + '">' + esc(pair[1]) + '</button>');
     });
     html.push('</div></div>');
 
     if (state.loading) {
-      html.push('<div class="zsu-empty"><p style="font-size:13px;font-weight:700;color:#475569;">Loading website accounts...</p></div>');
+      html.push('<div class="zsu-empty"><p style="font-size:13px;font-weight:700;color:#475569;">Loading creator accounts &amp; team profiles...</p></div>');
     } else if (filtered.length === 0) {
       html.push(
         '<div class="zsu-empty"><h3 style="margin:0 0 6px;font-size:16px;font-weight:800;">' +
           (total === 0 ? 'No Website Signups Yet' : 'No Matching Users') +
           '</h3><p style="margin:0;font-size:12px;color:#64748b;">' +
           (total === 0
-            ? 'When users sign up with Google on zenogallery.in, they appear here for verification, permissions, and per-event expiry dates.'
+            ? 'When users sign up with Google on zenogallery.in, their account, organizer profile, labels, and team appear right here.'
             : 'Try clearing your search or switching the filter.') +
           '</p></div>'
       );
@@ -586,6 +653,7 @@
       html.push('<div class="zsu-grid">');
       filtered.forEach(function (u) {
         var d = getDraft(u);
+        var org = getOrgProfile(u);
         var isVerified = u.verificationStatus === 'verified';
         var isSaving = state.savingId === u.id;
         var avatar = safeImgUrl(u.avatarUrl);
@@ -593,6 +661,8 @@
         var liveTotal = (counts.events || 0) + (counts.albums || 0) + (counts.privateGalleries || 0);
 
         html.push('<div class="zsu-card">');
+
+        // Header
         html.push('<div class="zsu-card-head">');
         html.push('<div class="zsu-user-info">');
         if (avatar) {
@@ -603,11 +673,15 @@
         html.push('<div style="min-width:0">');
         html.push('<h4 class="zsu-name">' + esc(u.name || 'Unnamed User') + '</h4>');
         html.push('<p class="zsu-email">' + esc(u.email) + '</p>');
+        if (org.title) {
+          html.push('<p class="zsu-role">' + esc(org.title) + '</p>');
+        }
         html.push('</div></div>');
         html.push('<span class="zsu-badge ' + (isVerified ? 'zsu-badge-verified' : 'zsu-badge-pending') + '">' + (isVerified ? 'Verified' : 'Pending') + '</span>');
         html.push('</div>');
 
-        if (u.phone || u.email) {
+        // Quick Contact Strip
+        if (u.phone || u.email || org.instagram) {
           html.push('<div class="zsu-phone-row">');
           if (u.phone) {
             html.push('<span>📞 ' + esc(u.phone) + '</span>');
@@ -616,32 +690,67 @@
           }
           if (u.email) {
             html.push('<a class="zsu-phone-link zsu-mail" href="' + esc(buildMailtoHref(u)) + '">✉ Mail</a>');
-            html.push('<button type="button" class="zsu-phone-link" style="background:#f1f5f9;color:#334155;border:none;cursor:pointer;" data-zsu-copymail="' + esc(u.id) + '">Copy Mail</button>');
+            html.push('<button type="button" class="zsu-phone-link" style="background:#f1f5f9;color:#334155;" data-zsu-copymail="' + esc(u.id) + '">Copy</button>');
+          }
+          if (org.instagram) {
+            html.push('<a class="zsu-phone-link zsu-ig" target="_blank" rel="noopener noreferrer" href="https://instagram.com/' + esc(org.instagram) + '">@' + esc(org.instagram) + '</a>');
           }
           html.push('</div>');
         }
 
+        // Counts Grid
         html.push('<div class="zsu-counts">');
-        html.push('<span class="zsu-count-chip">Events: ' + counts.events + '</span>');
-        html.push('<span class="zsu-count-chip">Albums: ' + counts.albums + '</span>');
-        html.push('<span class="zsu-count-chip">Galleries: ' + counts.privateGalleries + '</span>');
-        if (counts.pastEvents > 0) {
-          html.push('<span class="zsu-count-chip zsu-count-past">Past Events: ' + counts.pastEvents + '</span>');
-        }
+        html.push('<div class="zsu-count-box"><strong>' + counts.events + '</strong><span>Events</span></div>');
+        html.push('<div class="zsu-count-box"><strong>' + counts.albums + '</strong><span>Albums</span></div>');
+        html.push('<div class="zsu-count-box"><strong>' + counts.privateGalleries + '</strong><span>Galleries</span></div>');
+        html.push('<div class="zsu-count-box' + (counts.pastEvents > 0 ? ' past' : '') + '"><strong>' + counts.pastEvents + '</strong><span>Past</span></div>');
         html.push('</div>');
 
-        // Button to view this user's Events / Albums / Galleries & set per-item From -> Expiry dates
+        // Organizer Labels & Team Preview Box
+        html.push('<div class="zsu-org-box">');
+        html.push('<div class="zsu-label-row">');
+        html.push('<span class="zsu-lbl-chip"><b>Outer:</b>' + esc(org.aboutLabel) + '</span>');
+        html.push('<span class="zsu-lbl-chip"><b>Inner:</b>' + esc(org.eventAboutLabel) + '</span>');
+        html.push('</div>');
+        html.push('<div class="zsu-team-mini">');
+        if (org.teamMembers.length > 0) {
+          html.push('<div class="zsu-stack">');
+          org.teamMembers.slice(0, 5).forEach(function (m) {
+            var mp = safeImgUrl(m.photoUrl);
+            if (mp) {
+              html.push('<img class="zsu-stack-av" src="' + esc(mp) + '" alt="" referrerpolicy="no-referrer" />');
+            } else {
+              html.push('<div class="zsu-stack-av">' + esc(initials(m.name, m.role)) + '</div>');
+            }
+          });
+          html.push('</div>');
+          html.push('<span style="color:#3730a3;">Team: ' + org.teamMembers.length + '/5 member(s)</span>');
+        } else {
+          html.push('<span style="color:#64748b;font-weight:600;">No team members added yet</span>');
+          html.push('<span style="color:#94a3b8;">0/5</span>');
+        }
+        html.push('</div></div>');
+
+        // Action Modal Buttons
+        html.push('<div class="zsu-dual-btns">');
         html.push(
           '<button type="button" class="zsu-btn zsu-btn-indigo" data-zsu-manage-items="' + esc(u.id) + '">' +
-            '📅 Manage Events &amp; Dates (' + liveTotal + (counts.pastEvents ? ' · ' + counts.pastEvents + ' past' : '') + ')' +
+            '📅 Events &amp; Dates (' + liveTotal + ')' +
           '</button>'
         );
+        html.push(
+          '<button type="button" class="zsu-btn zsu-btn-slate" data-zsu-view-org="' + esc(u.id) + '">' +
+            '👤 Organizer &amp; Team (' + org.teamMembers.length + ')' +
+          '</button>'
+        );
+        html.push('</div>');
 
+        // Permissions Grid
         html.push('<div>');
         html.push('<p class="zsu-perms-title">Permissions (Multiple Allowed)</p>');
         html.push('<div class="zsu-perms">');
         [
-          ['events', 'Events', 'Create events & fast upload', ''],
+          ['events', 'Events', 'Create & fast upload', ''],
           ['albums', 'Master Albums', 'Group & share albums', ''],
           ['privateGalleries', 'Private Galleries', 'Share links & upload', ''],
           ['faceSearch', 'Search with Face', 'Index faces on upload', 'face'],
@@ -657,6 +766,7 @@
         });
         html.push('</div></div>');
 
+        // Save / Purge / Delete
         html.push('<div class="zsu-actions">');
         html.push(
           '<button type="button" class="zsu-btn zsu-btn-primary" data-zsu-save="' + esc(u.id) + '" ' + (isSaving ? 'disabled' : '') + '>' +
@@ -673,7 +783,73 @@
       html.push('</div>');
     }
 
-    // Per-User Events / Albums / Private Galleries Date Modal
+    // 1. Organizer Profile & Team Members Modal
+    if (state.orgModalUser) {
+      var ou = state.orgModalUser;
+      var op = getOrgProfile(ou);
+      var oAvatar = safeImgUrl(ou.avatarUrl);
+      html.push('<div class="zsu-modal-bg" data-zsu-modal-bg="1">');
+      html.push('<div class="zsu-modal">');
+      html.push('<div class="zsu-modal-head">');
+      html.push('<div><h3 style="margin:0;font-size:17px;font-weight:800;color:#fff;">' + esc(ou.name) + ' — Organizer Profile &amp; Team</h3><p style="margin:2px 0 0;font-size:11px;color:rgba(226,232,240,.8);">' + esc(ou.email) + ' · Live preview synced from User Panel</p></div>');
+      html.push('<button type="button" class="zsu-btn zsu-btn-hero" data-zsu-close-modal="1">✕ Close</button>');
+      html.push('</div>');
+      html.push('<div class="zsu-modal-body">');
+
+      html.push('<div class="zsu-org-hero">');
+      if (oAvatar) {
+        html.push('<img class="zsu-org-photo" src="' + esc(oAvatar) + '" alt="' + esc(ou.name) + '" referrerpolicy="no-referrer" />');
+      } else {
+        html.push('<div class="zsu-org-photo">' + esc(initials(ou.name, ou.email)) + '</div>');
+      }
+      html.push('<div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px;">');
+      html.push('<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;"><h4 style="margin:0;font-size:19px;font-weight:800;color:#0f172a;">' + esc(ou.name || 'Unnamed') + '</h4><span class="zsu-badge ' + (ou.verificationStatus === 'verified' ? 'zsu-badge-verified' : 'zsu-badge-pending') + '">' + (ou.verificationStatus === 'verified' ? 'Verified' : 'Pending') + '</span></div>');
+      if (op.title) html.push('<p style="margin:0;font-size:13px;font-weight:700;color:#4f46e5;">' + esc(op.title) + '</p>');
+      html.push('<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;">');
+      html.push('<a class="zsu-phone-link zsu-mail" href="' + esc(buildMailtoHref(ou)) + '">✉ ' + esc(ou.email) + '</a>');
+      if (ou.phone) {
+        html.push('<a class="zsu-phone-link zsu-call" href="tel:' + esc(normalizeTel(ou.phone)) + '">📞 ' + esc(ou.phone) + '</a>');
+        html.push('<a class="zsu-phone-link zsu-wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + esc(normalizeWa(ou.phone)) + '?text=' + encodeURIComponent(buildWhatsAppMessage(ou)) + '">WhatsApp</a>');
+      }
+      if (op.instagram) {
+        html.push('<a class="zsu-phone-link zsu-ig" target="_blank" rel="noopener noreferrer" href="https://instagram.com/' + esc(op.instagram) + '">@' + esc(op.instagram) + '</a>');
+      }
+      html.push('</div></div></div>');
+
+      html.push('<div><p class="zsu-sec-title">Custom Renamed About Buttons</p><div class="zsu-label-grid">');
+      html.push('<div class="zsu-label-card"><p>Outer Button (Events Card · Album Main · Private Gallery)</p><span class="zsu-preview-pill" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">👤 ' + esc(op.aboutLabel) + '</span></div>');
+      html.push('<div class="zsu-label-card"><p>Inner Button (Inside Events · Event Details Only)</p><span class="zsu-preview-pill" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;">📅 ' + esc(op.eventAboutLabel) + '</span></div>');
+      html.push('</div></div>');
+
+      if (op.bio) {
+        html.push('<div style="background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;"><p class="zsu-sec-title">Organizer Bio / Intro</p><p style="margin:0;font-size:13px;line-height:1.6;color:#334155;white-space:pre-line;">' + esc(op.bio) + '</p></div>');
+      }
+
+      html.push('<div><p class="zsu-sec-title">Team Members (' + op.teamMembers.length + '/5)</p>');
+      if (op.teamMembers.length === 0) {
+        html.push('<div style="background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:24px;text-align:center;font-size:12px;color:#64748b;font-weight:600;">This user has not added any team members yet.</div>');
+      } else {
+        html.push('<div class="zsu-team-grid">');
+        op.teamMembers.forEach(function (m) {
+          var mp = safeImgUrl(m.photoUrl);
+          html.push('<div class="zsu-team-card">');
+          if (mp) {
+            html.push('<img class="zsu-team-photo" src="' + esc(mp) + '" alt="' + esc(m.name) + '" referrerpolicy="no-referrer" />');
+          } else {
+            html.push('<div class="zsu-team-photo">' + esc(initials(m.name, m.role)) + '</div>');
+          }
+          html.push('<div style="width:100%;min-width:0;"><p style="margin:0;font-size:12.5px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(m.name || 'Member') + '</p>');
+          html.push('<p style="margin:2px 0 0;font-size:10.5px;font-weight:700;color:#4f46e5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(m.role || 'Team Member') + '</p></div>');
+          html.push('</div>');
+        });
+        html.push('</div>');
+      }
+      html.push('</div>');
+
+      html.push('</div></div></div>');
+    }
+
+    // 2. Per-User Events / Albums / Private Galleries Date Modal
     if (state.itemsModalUser) {
       var mu = state.itemsModalUser;
       var idata = state.itemsData;
@@ -683,8 +859,8 @@
       html.push('<div class="zsu-modal-bg" data-zsu-modal-bg="1">');
       html.push('<div class="zsu-modal">');
       html.push('<div class="zsu-modal-head">');
-      html.push('<div><h3 style="margin:0;font-size:17px;font-weight:800;">' + esc(mu.name) + ' — Events &amp; Validity Dates</h3><p style="margin:2px 0 0;font-size:11px;color:#64748b;">' + esc(mu.email) + ' · Set From → Expiry date separately for each event, album, or gallery.</p></div>');
-      html.push('<button type="button" class="zsu-btn" data-zsu-close-modal="1">✕ Close</button>');
+      html.push('<div><h3 style="margin:0;font-size:17px;font-weight:800;color:#fff;">' + esc(mu.name) + ' — Events &amp; Validity Dates</h3><p style="margin:2px 0 0;font-size:11px;color:rgba(226,232,240,.8);">' + esc(mu.email) + ' · Set From → Expiry date separately for each event, album, or gallery.</p></div>');
+      html.push('<button type="button" class="zsu-btn zsu-btn-hero" data-zsu-close-modal="1">✕ Close</button>');
       html.push('</div>');
       html.push('<div class="zsu-modal-body">');
 
@@ -768,9 +944,22 @@
       });
     });
 
+    root.querySelectorAll('[data-zsu-view-org]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var uid = btn.getAttribute('data-zsu-view-org');
+        var u = state.users.find(function (x) { return x.id === uid; });
+        if (u) {
+          state.itemsModalUser = null;
+          state.orgModalUser = u;
+          render();
+        }
+      });
+    });
+
     root.querySelectorAll('[data-zsu-close-modal]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.itemsModalUser = null;
+        state.orgModalUser = null;
         render();
       });
     });
@@ -780,6 +969,7 @@
       modalBg.addEventListener('click', function (e) {
         if (e.target === modalBg) {
           state.itemsModalUser = null;
+          state.orgModalUser = null;
           render();
         }
       });
@@ -837,9 +1027,10 @@
   }
 
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && state.itemsModalUser) {
+    if (e.key === 'Escape' && (state.itemsModalUser || state.orgModalUser)) {
       e.preventDefault();
       state.itemsModalUser = null;
+      state.orgModalUser = null;
       render();
     }
   });
