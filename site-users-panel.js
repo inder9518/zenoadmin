@@ -1,6 +1,5 @@
 (function () {
   var STYLE_ID = 'zeno-site-users-styles';
-  var GOOGLE_CLIENT_ID = '243483287904-92mc8lsj222ftmbobmrlhejokhl7d0d9.apps.googleusercontent.com';
 
   function getApiBase() {
     try {
@@ -63,7 +62,6 @@
   function getPermLabels(u) {
     var p = (u && u.permissions) || {};
     var list = [];
-    if (p.admin) list.push('Full Admin Panel Access');
     if (p.events) list.push('Events (Create & Upload)');
     if (p.albums) list.push('Master Albums');
     if (p.privateGalleries) list.push('Private Galleries');
@@ -93,7 +91,7 @@
         'This is Zeno Gallery Studio regarding your verified account (' + email + ').\n' +
         'Granted Access: ' + permText + '\n' +
         (start && end ? 'Validity: ' + start + ' to ' + end + '\n' : '') +
-        'Open here: ' + (u.permissions && u.permissions.admin && state.adminPanelUrl ? state.adminPanelUrl : 'https://zenogallery.in') + '\n' +
+        'Open here: https://zenogallery.in\n' +
         'Please let us know if you need any help.'
       );
     }
@@ -113,8 +111,6 @@
       : '  - Standard Verified Account';
     var start = u.accessStartDate || '—';
     var end = u.accessEndDate || '—';
-    var isAdmin = Boolean(u.permissions && u.permissions.admin);
-    var loginUrl = isAdmin && state.adminPanelUrl ? state.adminPanelUrl : 'https://zenogallery.in';
 
     if (u.accessState === 'expired') {
       return {
@@ -130,18 +126,14 @@
 
     if (u.verificationStatus === 'verified') {
       return {
-        subject: isAdmin
-          ? 'Zeno Gallery — Your Full Admin Panel Access Is Now Active'
-          : 'Zeno Gallery — Your Account Is Verified & Studio Access Is Active',
+        subject: 'Zeno Gallery — Your Account Is Verified & Studio Access Is Active',
         body:
           'Hello ' + name + ',\n\n' +
           'Good news! Your Zeno Gallery account (' + email + ') has been verified and activated.\n\n' +
           'Access Validity: ' + start + ' to ' + end + '\n' +
           'Granted Permissions:\n' + permLines + '\n\n' +
-          (isAdmin
-            ? 'You can now open the full Zeno Admin Panel directly using this Gmail account:\n' + loginUrl + '\n'
-            : 'Please visit https://zenogallery.in and click your profile avatar in the top bar to open your Studio Dashboard.\n') +
-          '\nNote: After the expiry date (' + end + '), live items are automatically removed from the public website and moved to your Past Events archive.\n\n' +
+          'Please visit https://zenogallery.in and click your profile avatar in the top bar to open your Studio Dashboard.\n\n' +
+          'Note: After the expiry date (' + end + '), live items are automatically removed from the public website and moved to your Past Events archive.\n\n' +
           'Best regards,\nZeno Gallery Studio\nhttps://zenogallery.in',
       };
     }
@@ -183,130 +175,6 @@
     return y + '-' + m + '-' + day;
   }
 
-  // ------------------------------------------------------------------
-  // 1. Auto-handle #sso=<token> handoff from main website (zenogallery.in)
-  // ------------------------------------------------------------------
-  (function handleSsoHashOnBoot() {
-    try {
-      var hash = window.location.hash || '';
-      if (!hash.startsWith('#sso=')) return;
-      var ssoToken = decodeURIComponent(hash.slice(5).trim());
-      if (!ssoToken) return;
-
-      // Strip token immediately from URL bar & browser history
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-
-      var overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;gap:12px;color:#0f172a;';
-      overlay.innerHTML = '<div style="width:36px;height:36px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:zsuSpin .7s linear infinite"></div><p style="font-size:14px;font-weight:700;margin:0">Signing into Admin Panel...</p><style>@keyframes zsuSpin{to{transform:rotate(360deg)}}</style>';
-      document.addEventListener('DOMContentLoaded', function () {
-        document.body.appendChild(overlay);
-      });
-      if (document.body) document.body.appendChild(overlay);
-
-      fetch(getApiBase() + '/api/admin/google-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ssoToken: ssoToken }),
-      })
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-        .then(function (res) {
-          if (!res.ok || !res.d || !res.d.adminToken) {
-            throw new Error((res.d && res.d.error) || 'Admin login link expired.');
-          }
-          // Store 24h delegated admin JWT in sessionStorage (never in localStorage cf_admin_passcode_v1)
-          sessionStorage.setItem('lumina_admin_passcode', res.d.adminToken);
-          sessionStorage.setItem('lumina_admin_session', 'true');
-          window.location.reload();
-        })
-        .catch(function (err) {
-          overlay.innerHTML = '<div style="max-width:340px;padding:24px;border-radius:20px;background:#fff;border:1px solid #fecdd3;text-align:center;box-shadow:0 12px 32px rgba(15,23,42,.1)"><h3 style="margin:0 0 8px;color:#be123c;font-size:16px;font-weight:800">Admin Access Denied</h3><p style="margin:0 0 16px;color:#475569;font-size:13px">' + esc(err.message || 'Could not authorize.') + '</p><button onclick="this.closest(\'div\').parentNode.remove()" style="background:#0f172a;color:#fff;border:none;padding:9px 18px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer">Continue to Login</button></div>';
-        });
-    } catch (e) {}
-  })();
-
-  // ------------------------------------------------------------------
-  // 2. Direct Google Sign-In button inside zenoadmin Login Screen
-  // ------------------------------------------------------------------
-  var gsiLoaded = false;
-  var gsiPromise = null;
-  function loadGsi() {
-    if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
-    if (gsiPromise) return gsiPromise;
-    gsiPromise = new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = 'https://accounts.google.com/gsi/client';
-      s.async = true;
-      s.defer = true;
-      s.onload = function () { resolve(); };
-      s.onerror = function () { gsiPromise = null; reject(new Error('Could not load Google Sign-In.')); };
-      document.head.appendChild(s);
-    });
-    return gsiPromise;
-  }
-
-  window.__zenoAdminGoogleLoginMount = function (el) {
-    if (!el || el.dataset.gMounted === '1') return;
-    el.dataset.gMounted = '1';
-    el.innerHTML =
-      '<div style="margin-top:16px;padding-top:16px;border-top:1px solid #e2e8f0;text-align:center;">' +
-      '<p style="font-size:11px;font-weight:700;color:#64748b;margin:0 0 10px;text-transform:uppercase;letter-spacing:.05em">Or Sign In With Authorized Admin Gmail</p>' +
-      '<div data-g-btn style="display:flex;justify-content:center;min-height:42px"></div>' +
-      '<p data-g-msg style="font-size:11px;font-weight:600;color:#be123c;margin:8px 0 0;min-height:14px"></p>' +
-      '</div>';
-
-    var btnWrap = el.querySelector('[data-g-btn]');
-    var msgEl = el.querySelector('[data-g-msg]');
-
-    loadGsi()
-      .then(function () {
-        if (!window.google || !window.google.accounts || !window.google.accounts.id) return;
-        if (!gsiLoaded) {
-          window.google.accounts.id.initialize({
-            client_id: GOOGLE_CLIENT_ID,
-            callback: function (resp) {
-              if (!resp || !resp.credential) return;
-              msgEl.style.color = '#2563eb';
-              msgEl.textContent = 'Verifying Admin Gmail access...';
-              fetch(getApiBase() + '/api/admin/google-login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ credential: resp.credential }),
-              })
-                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-                .then(function (res) {
-                  if (!res.ok || !res.d || !res.d.adminToken) {
-                    throw new Error((res.d && res.d.error) || 'Access denied.');
-                  }
-                  sessionStorage.setItem('lumina_admin_passcode', res.d.adminToken);
-                  sessionStorage.setItem('lumina_admin_session', 'true');
-                  window.location.reload();
-                })
-                .catch(function (err) {
-                  msgEl.style.color = '#be123c';
-                  msgEl.textContent = err.message || 'This Gmail does not have Admin access.';
-                });
-            },
-          });
-          gsiLoaded = true;
-        }
-        window.google.accounts.id.renderButton(btnWrap, {
-          type: 'standard',
-          theme: 'outline',
-          size: 'large',
-          shape: 'pill',
-          text: 'signin_with',
-          width: 280,
-        });
-      })
-      .catch(function () {
-        msgEl.textContent = 'Could not load Google Sign-In.';
-      });
-  };
-
-  // ------------------------------------------------------------------
-  // 3. Website User Access & Expiry Management Panel
-  // ------------------------------------------------------------------
   function injectStyles() {
     if (document.getElementById(STYLE_ID)) return;
     var style = document.createElement('style');
@@ -323,9 +191,6 @@
       '.zsu-btn-primary:hover { color: #fff; filter: brightness(1.06); }',
       '.zsu-btn-danger { background: #fff1f2; color: #be123c; border-color: #fecdd3; }',
       '.zsu-btn-purge { background: #fef3c7; color: #92400e; border-color: #fde68a; }',
-      '.zsu-config-bar { background: rgba(255,255,255,0.92); border: 1px solid #dbeafe; border-radius: 18px; padding: 14px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }',
-      '.zsu-config-bar label { font-size: 11px; font-weight: 800; color: #1e3a8a; }',
-      '.zsu-config-bar input { flex: 1 1 260px; padding: 8px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 500; }',
       '.zsu-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }',
       '.zsu-stat { background: rgba(255,255,255,0.9); border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px 16px; box-shadow: 0 4px 12px rgba(15,23,42,.04); }',
       '.zsu-stat-label { font-size: 11px; color: #64748b; font-weight: 600; margin: 0; }',
@@ -354,7 +219,6 @@
       '.zsu-badge-expired { background: #ffe4e6; color: #be123c; border: 1px solid #fda4af; }',
       '.zsu-badge-upcoming { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }',
       '.zsu-badge-pending { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }',
-      '.zsu-badge-admin { background: #0f172a; color: #fff; border: 1px solid #0f172a; }',
       '.zsu-counts { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; font-weight: 700; color: #475569; }',
       '.zsu-count-chip { background: #f1f5f9; padding: 3px 8px; border-radius: 8px; }',
       '.zsu-count-past { background: #fef3c7; color: #92400e; }',
@@ -367,12 +231,8 @@
       '.zsu-perm { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; font-size: 11px; font-weight: 700; color: #1e293b; user-select: none; }',
       '.zsu-perm.on { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }',
       '.zsu-perm.face.on { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }',
-      '.zsu-perm.admin { grid-column: 1 / -1; background: #f8fafc; border-color: #cbd5e1; }',
-      '.zsu-perm.admin.on { background: #0f172a; border-color: #0f172a; color: #fff; }',
-      '.zsu-perm.admin.on small { color: #cbd5e1; }',
       '.zsu-perm input { margin: 2px 0 0; accent-color: #2563eb; cursor: pointer; }',
       '.zsu-perm.face input { accent-color: #7c3aed; }',
-      '.zsu-perm.admin input { accent-color: #38bdf8; }',
       '.zsu-perm small { display: block; font-size: 10px; font-weight: 500; color: #64748b; margin-top: 2px; line-height: 1.25; }',
       '.zsu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #f1f5f9; }',
       '.zsu-actions .zsu-btn-primary { flex: 1 1 auto; justify-content: center; }',
@@ -392,7 +252,6 @@
 
   var state = {
     users: [],
-    adminPanelUrl: '',
     loading: false,
     error: '',
     notice: '',
@@ -401,7 +260,6 @@
     filter: 'all',
     drafts: {},
     savingId: null,
-    savingUrl: false,
     root: null,
   };
 
@@ -414,7 +272,6 @@
         albums: Boolean(p.albums),
         privateGalleries: Boolean(p.privateGalleries),
         faceSearch: Boolean(p.faceSearch),
-        admin: Boolean(p.admin),
         accessStartDate: user.accessStartDate || (isNewVerify ? todayYmd(0) : ''),
         accessEndDate: user.accessEndDate || (isNewVerify ? todayYmd(30) : ''),
       };
@@ -437,7 +294,6 @@
         throw new Error(data.error || 'Could not load website users (HTTP ' + res.status + ')');
       }
       state.users = Array.isArray(data.users) ? data.users : [];
-      state.adminPanelUrl = data.adminPanelUrl || window.location.origin;
       state.drafts = {};
       state.users.forEach(function (u) { getDraft(u); });
       updateNavBadge(state.users.length);
@@ -445,29 +301,6 @@
       state.error = err.message || 'Failed to load website accounts.';
     } finally {
       state.loading = false;
-      render();
-    }
-  }
-
-  async function saveAdminPanelUrl(nextUrl) {
-    state.savingUrl = true;
-    state.error = '';
-    state.notice = '';
-    render();
-    try {
-      var res = await fetch(getApiBase() + '/api/admin/panel-config', {
-        method: 'POST',
-        headers: getAdminHeaders(),
-        body: JSON.stringify({ adminPanelUrl: nextUrl.trim() }),
-      });
-      var data = await res.json().catch(function () { return {}; });
-      if (!res.ok) throw new Error(data.error || 'Could not save Admin Panel URL.');
-      state.adminPanelUrl = data.adminPanelUrl || '';
-      state.notice = 'Admin Panel URL saved! Admin-access Gmails will redirect here automatically.';
-    } catch (err) {
-      state.error = err.message || 'Failed to save URL.';
-    } finally {
-      state.savingUrl = false;
       render();
     }
   }
@@ -506,7 +339,6 @@
             albums: Boolean(draft.albums),
             privateGalleries: Boolean(draft.privateGalleries),
             faceSearch: Boolean(draft.faceSearch),
-            admin: Boolean(draft.admin),
           },
         }),
       });
@@ -606,8 +438,8 @@
     var expiredCnt = state.users.filter(function (u) {
       return u.accessState === 'expired';
     }).length;
-    var adminCnt = state.users.filter(function (u) {
-      return u.permissions && u.permissions.admin;
+    var faceCnt = state.users.filter(function (u) {
+      return u.permissions && u.permissions.faceSearch;
     }).length;
 
     var q = state.search.trim().toLowerCase();
@@ -615,7 +447,7 @@
       if (state.filter === 'pending' && u.verificationStatus === 'verified') return false;
       if (state.filter === 'active' && (u.verificationStatus !== 'verified' || u.accessState === 'expired')) return false;
       if (state.filter === 'expired' && u.accessState !== 'expired') return false;
-      if (state.filter === 'admins' && !(u.permissions && u.permissions.admin)) return false;
+      if (state.filter === 'face' && !(u.permissions && u.permissions.faceSearch)) return false;
       if (!q) return true;
       return (
         String(u.name || '').toLowerCase().includes(q) ||
@@ -629,16 +461,9 @@
     html.push('<div class="zsu-top">');
     html.push('<div>');
     html.push('<h2 class="zsu-title">User Accounts &amp; Access (' + total + ')</h2>');
-    html.push('<p class="zsu-sub">Select validity dates when verifying users. After expiry, live website &amp; database items are automatically deleted and moved to the user’s Past Events tab. Grant Full Admin Access to open this Admin Panel directly on that Gmail.</p>');
+    html.push('<p class="zsu-sub">Select validity dates when verifying website users and grant Events, Master Albums, Private Galleries, and Search with Face access. After expiry, live website &amp; database items are automatically deleted and moved to the user’s Past Events tab.</p>');
     html.push('</div>');
     html.push('<button type="button" class="zsu-btn" data-zsu-refresh="1">↻ Refresh</button>');
-    html.push('</div>');
-
-    // Admin Panel URL setting for Gmail Admin SSO redirect
-    html.push('<div class="zsu-config-bar">');
-    html.push('<label for="zsu-admin-url">Admin Panel URL (for Full Admin Gmail redirect):</label>');
-    html.push('<input id="zsu-admin-url" type="url" data-zsu-admin-url="1" value="' + esc(state.adminPanelUrl) + '" placeholder="https://admin.zenogallery.in" />');
-    html.push('<button type="button" class="zsu-btn zsu-btn-primary" data-zsu-save-url="1" ' + (state.savingUrl ? 'disabled' : '') + '>' + (state.savingUrl ? 'Saving...' : 'Save Admin URL') + '</button>');
     html.push('</div>');
 
     html.push('<div class="zsu-stats">');
@@ -646,7 +471,7 @@
     html.push('<div class="zsu-stat"><p class="zsu-stat-label">Needs Verification</p><p class="zsu-stat-val" style="color:#b45309">' + pending + '</p></div>');
     html.push('<div class="zsu-stat"><p class="zsu-stat-label">Active Access</p><p class="zsu-stat-val" style="color:#047857">' + activeCnt + '</p></div>');
     html.push('<div class="zsu-stat"><p class="zsu-stat-label">Expired</p><p class="zsu-stat-val" style="color:#be123c">' + expiredCnt + '</p></div>');
-    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Admin Gmails</p><p class="zsu-stat-val" style="color:#0f172a">' + adminCnt + '</p></div>');
+    html.push('<div class="zsu-stat"><p class="zsu-stat-label">Face AI Access</p><p class="zsu-stat-val" style="color:#6d28d9">' + faceCnt + '</p></div>');
     html.push('</div>');
 
     if (state.error) html.push('<div class="zsu-alert zsu-alert-err">' + esc(state.error) + '</div>');
@@ -660,13 +485,15 @@
             esc(buildMailtoHref(state.lastVerifiedUser)) +
             '">✉ Send Verification Email</a>'
         );
-        html.push(
-          '<a class="zsu-btn" style="background:#059669;color:#fff;border-color:#059669;text-decoration:none;padding:6px 12px;" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
-            esc(normalizeWa(state.lastVerifiedUser.phone || '')) +
-            '?text=' +
-            encodeURIComponent(buildWhatsAppMessage(state.lastVerifiedUser)) +
-            '">WhatsApp User</a>'
-        );
+        if (state.lastVerifiedUser.phone) {
+          html.push(
+            '<a class="zsu-btn" style="background:#059669;color:#fff;border-color:#059669;text-decoration:none;padding:6px 12px;" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
+              esc(normalizeWa(state.lastVerifiedUser.phone)) +
+              '?text=' +
+              encodeURIComponent(buildWhatsAppMessage(state.lastVerifiedUser)) +
+              '">WhatsApp User</a>'
+          );
+        }
         html.push('</span>');
       }
       html.push('</div>');
@@ -680,7 +507,7 @@
       ['pending', 'Unverified (' + pending + ')'],
       ['active', 'Active (' + activeCnt + ')'],
       ['expired', 'Expired (' + expiredCnt + ')'],
-      ['admins', 'Admins (' + adminCnt + ')'],
+      ['face', 'Face AI (' + faceCnt + ')'],
     ].forEach(function (pair) {
       html.push(
         '<button type="button" class="zsu-pill ' +
@@ -715,10 +542,7 @@
 
         var badgeCls = 'zsu-badge-pending';
         var badgeTxt = 'Pending';
-        if (isVerified && u.permissions && u.permissions.admin && !isExpired) {
-          badgeCls = 'zsu-badge-admin';
-          badgeTxt = 'Admin Gmail';
-        } else if (isExpired) {
+        if (isExpired) {
           badgeCls = 'zsu-badge-expired';
           badgeTxt = 'Expired';
         } else if (isUpcoming) {
@@ -761,16 +585,8 @@
             );
           }
           if (u.email) {
-            html.push(
-              '<a class="zsu-phone-link zsu-mail" href="' +
-                esc(buildMailtoHref(u)) +
-                '">✉ Mail</a>'
-            );
-            html.push(
-              '<button type="button" class="zsu-phone-link" style="background:#f1f5f9;color:#334155;border:none;cursor:pointer;" data-zsu-copymail="' +
-                esc(u.id) +
-                '">Copy Mail</button>'
-            );
+            html.push('<a class="zsu-phone-link zsu-mail" href="' + esc(buildMailtoHref(u)) + '">✉ Mail</a>');
+            html.push('<button type="button" class="zsu-phone-link" style="background:#f1f5f9;color:#334155;border:none;cursor:pointer;" data-zsu-copymail="' + esc(u.id) + '">Copy Mail</button>');
           }
           html.push('</div>');
         }
@@ -784,7 +600,6 @@
         }
         html.push('</div>');
 
-        // Date Range Picker (From Date -> Expiry Date)
         html.push('<div class="zsu-dates-box">');
         html.push('<div class="zsu-dates-grid">');
         html.push(
@@ -797,7 +612,6 @@
         );
         html.push('</div></div>');
 
-        // Permission Checkboxes
         html.push('<div>');
         html.push('<p class="zsu-perms-title">Permissions (Multiple Allowed)</p>');
         html.push('<div class="zsu-perms">');
@@ -807,7 +621,6 @@
           ['albums', 'Master Albums', 'Group & share albums', ''],
           ['privateGalleries', 'Private Galleries', 'Share links & upload', ''],
           ['faceSearch', 'Search with Face', 'Index faces on upload', 'face'],
-          ['admin', 'Full Admin Access', 'Opens this full Admin Panel directly on this Gmail instead of User Dashboard', 'admin'],
         ].forEach(function (perm) {
           var key = perm[0];
           var checked = Boolean(d[key]);
@@ -824,7 +637,6 @@
 
         html.push('</div></div>');
 
-        // Actions (NO Set Pending button!)
         html.push('<div class="zsu-actions">');
         html.push(
           '<button type="button" class="zsu-btn zsu-btn-primary" data-zsu-save="' + esc(u.id) + '" ' + (isSaving ? 'disabled' : '') + '>' +
@@ -850,14 +662,6 @@
 
     var refreshBtn = root.querySelector('[data-zsu-refresh]');
     if (refreshBtn) refreshBtn.addEventListener('click', fetchUsers);
-
-    var saveUrlBtn = root.querySelector('[data-zsu-save-url]');
-    if (saveUrlBtn) {
-      saveUrlBtn.addEventListener('click', function () {
-        var inp = root.querySelector('[data-zsu-admin-url]');
-        saveAdminPanelUrl(inp ? inp.value : '');
-      });
-    }
 
     var searchInput = root.querySelector('[data-zsu-search]');
     if (searchInput) {
