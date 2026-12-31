@@ -120,7 +120,7 @@
           'Good news! Your Zeno Gallery account (' + email + ') has been verified and activated.\n\n' +
           'Granted Permissions:\n' + permLines + '\n\n' +
           'Please visit https://zenogallery.in and click your profile avatar in the top bar to open your Studio Dashboard.\n\n' +
-          'Note: Validity dates are set per event, album, or private gallery. Once an item expires, it is automatically removed from the live website and safely archived inside your "Past Events" tab.\n\n' +
+          'Note: Validity dates are set per event, album, or private gallery. Once an item expires, it is immediately hidden from the live website and share link, while its data stays safely in storage for 7 days (extend validity to restore intact). After 7 days, it is permanently deleted and only the photo count remains in your "Past Events" tab.\n\n' +
           'Best regards,\nZeno Gallery Studio\nhttps://zenogallery.in',
       };
     }
@@ -395,10 +395,12 @@
       if (!res.ok) throw new Error(data.error || 'Could not save dates.');
 
       state.itemsMsg = data.archivedNow
-        ? 'Expiry date passed — item moved to Past Events & removed from live site!'
+        ? 'Expiry passed more than 7 days ago — permanently deleted from DB & R2 and archived to Past Events.'
+        : data.inGraceNow
+        ? 'Expired — hidden from website & link. Data kept safe in DB & R2 for ' + (data.graceDaysRemaining || 1) + ' more day(s) (until ' + (data.purgeAfterDate || '') + '). Extend Expiry Date anytime to restore intact!'
         : startVal || endVal
-        ? 'Dates updated successfully!'
-        : 'Expiry cleared (item has no expiry now).';
+        ? 'Dates updated! Item and all its photos are live with full data intact.'
+        : 'Expiry cleared — item is live with full data intact.';
 
       await openUserItemsModal(user);
       fetchUsers();
@@ -513,8 +515,13 @@
       var badgeCls = 'zsu-badge-none';
       var badgeTxt = 'No Expiry';
       if (it.accessState === 'expired') {
-        badgeCls = 'zsu-badge-expired';
-        badgeTxt = 'Expired';
+        if (it.inGracePeriod) {
+          badgeCls = 'zsu-badge-upcoming';
+          badgeTxt = 'Grace · ' + (it.graceDaysRemaining || 1) + 'd left';
+        } else {
+          badgeCls = 'zsu-badge-expired';
+          badgeTxt = 'Expired';
+        }
       } else if (it.accessState === 'upcoming') {
         badgeCls = 'zsu-badge-upcoming';
         badgeTxt = 'Starts ' + it.accessStartDate;
@@ -527,6 +534,9 @@
         itemType === 'album'
           ? (it.eventCount || 0) + ' event(s) · ' + (it.photoCount || 0) + ' photo(s) (applies to all events inside)'
           : (it.photoCount || 0) + ' photo(s)' + (it.date ? ' · ' + it.date : '');
+      if (it.accessState === 'expired' && it.inGracePeriod) {
+        meta += ' · Hidden on site & link — Data safe in DB & R2 until ' + (it.purgeAfterDate || '') + ' (extend date to restore!)';
+      }
 
       parts.push('<div class="zsu-item-row">');
       parts.push('<div class="zsu-item-top">');
@@ -657,7 +667,7 @@
         var isVerified = u.verificationStatus === 'verified';
         var isSaving = state.savingId === u.id;
         var avatar = safeImgUrl(u.avatarUrl);
-        var counts = u.counts || { events: 0, albums: 0, privateGalleries: 0, pastEvents: 0 };
+        var counts = u.counts || { events: 0, albums: 0, privateGalleries: 0, pastEvents: 0, inGrace: 0 };
         var liveTotal = (counts.events || 0) + (counts.albums || 0) + (counts.privateGalleries || 0);
 
         html.push('<div class="zsu-card">');
@@ -705,6 +715,9 @@
         html.push('<div class="zsu-count-box"><strong>' + counts.privateGalleries + '</strong><span>Galleries</span></div>');
         html.push('<div class="zsu-count-box' + (counts.pastEvents > 0 ? ' past' : '') + '"><strong>' + counts.pastEvents + '</strong><span>Past</span></div>');
         html.push('</div>');
+        if (counts.inGrace > 0) {
+          html.push('<div style="padding:6px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:11px;font-weight:700;">⏳ ' + counts.inGrace + ' expired item(s) in 7-day grace window — data safe in DB &amp; R2 (extend inside Events &amp; Dates to restore).</div>');
+        }
 
         // Organizer Labels & Team Preview Box
         html.push('<div class="zsu-org-box">');
@@ -872,12 +885,12 @@
       } else if (!hasAnyItems) {
         html.push('<div style="padding:36px;text-align:center;font-size:12px;color:#64748b;">This user has not created any Events, Master Albums, or Private Galleries yet.</div>');
       } else {
-        html.push(renderItemSection('Live Events', 'event', idata.events));
-        html.push(renderItemSection('Live Master Albums', 'album', idata.albums));
-        html.push(renderItemSection('Live Private Galleries', 'gallery', idata.galleries));
+        html.push(renderItemSection('Events (Active & 7-Day Grace)', 'event', idata.events));
+        html.push(renderItemSection('Master Albums (Active & 7-Day Grace)', 'album', idata.albums));
+        html.push(renderItemSection('Private Galleries (Active & 7-Day Grace)', 'gallery', idata.galleries));
 
         if (idata.pastEvents.length) {
-          html.push('<div><p class="zsu-sec-title">Past Events (Expired &amp; Removed from Live Site) (' + idata.pastEvents.length + ')</p><div style="display:flex;flex-direction:column;gap:8px;">');
+          html.push('<div><p class="zsu-sec-title">Past Events (Permanently Deleted After 7-Day Grace) (' + idata.pastEvents.length + ')</p><div style="display:flex;flex-direction:column;gap:8px;">');
           idata.pastEvents.forEach(function (pe) {
             html.push(
               '<div class="zsu-item-row" style="opacity:.85;"><div class="zsu-item-top"><div class="zsu-item-left"><div>' +
