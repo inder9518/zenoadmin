@@ -480,7 +480,7 @@
   }
 
   async function deleteUser(userId, userName) {
-    if (!window.confirm('Remove account "' + userName + '" from website users?')) return;
+    if (!window.confirm('PERMANENTLY delete "' + userName + '"?\n\nThis deletes their account, ALL Events, Master Albums, Private Galleries, Past Events, Organizer Profile, Team Members, and ALL R2 photos.\nIf they sign up again with the same email, a brand-new unverified account will be created.')) return;
     state.savingId = userId;
     state.error = '';
     state.notice = '';
