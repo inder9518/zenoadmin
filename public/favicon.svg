@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="50%" stop-color="#090D16" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+
+    <!-- Glass Specular Highlight -->
+    <linearGradient id="glassSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.25" />
+      <stop offset="35%" stop-color="#38BDF8" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.4" />
+    </linearGradient>
+
+    <!-- Outer Rim Stroke -->
+    <linearGradient id="rimGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.8" />
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.7" />
+    </linearGradient>
+
+    <!-- Shutter / Lens Iridescent Gradient -->
+    <linearGradient id="lensGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="40%" stop-color="#0284C7" />
+      <stop offset="80%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+
+    <!-- Gold Accent Reflection -->
+    <linearGradient id="amberFlare" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#FBBF24" />
+    </linearGradient>
+
+    <!-- Inner Core Glow -->
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35" />
+      <stop offset="70%" stop-color="#0284C7" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Soft Drop Shadow -->
+    <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="12" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Squircle Base with Frosted Liquid Border -->
+  <rect x="16" y="16" width="480" height="480" rx="116" ry="116" fill="url(#bgGrad)" />
+  <rect x="16" y="16" width="480" height="480" rx="116" ry="116" fill="url(#glassSheen)" />
+  <rect x="16" y="16" width="480" height="480" rx="116" ry="116" fill="none" stroke="url(#rimGlow)" stroke-width="6" stroke-opacity="0.75" />
+
+  <!-- Ambient Internal Lens Glow -->
+  <circle cx="256" cy="256" r="190" fill="url(#coreGlow)" />
+
+  <!-- Camera Body Outer Ring -->
+  <circle cx="256" cy="256" r="176" fill="none" stroke="#1E293B" stroke-width="14" stroke-dasharray="16 10" opacity="0.6" />
+  <circle cx="256" cy="256" r="160" fill="none" stroke="url(#rimGlow)" stroke-width="4" opacity="0.5" />
+
+  <!-- Camera Sensor / Shutter Aperture Blades -->
+  <g opacity="0.92">
+    <!-- Blade 1 -->
+    <path d="M 256 116 L 350 178 L 300 240 Z" fill="url(#lensGrad)" opacity="0.85" />
+    <!-- Blade 2 -->
+    <path d="M 376 190 L 396 300 L 320 286 Z" fill="url(#lensGrad)" opacity="0.9" />
+    <!-- Blade 3 -->
+    <path d="M 366 332 L 286 400 L 266 320 Z" fill="url(#lensGrad)" opacity="0.95" />
+    <!-- Blade 4 -->
+    <path d="M 236 396 L 142 334 L 192 272 Z" fill="url(#lensGrad)" opacity="0.85" />
+    <!-- Blade 5 -->
+    <path d="M 120 310 L 100 200 L 176 214 Z" fill="url(#lensGrad)" opacity="0.9" />
+    <!-- Blade 6 -->
+    <path d="M 130 168 L 210 100 L 230 180 Z" fill="url(#lensGrad)" opacity="0.95" />
+  </g>
+
+  <!-- Deep Aperture Inner Well -->
+  <circle cx="256" cy="256" r="96" fill="#030712" stroke="url(#rimGlow)" stroke-width="5" />
+
+  <!-- Iconic Monogram "S" (SnapNest) Interwoven inside Aperture Core -->
+  <path d="M 288 198 
+           C 288 184, 276 174, 256 174 
+           C 230 174, 214 188, 214 208 
+           C 214 232, 234 242, 262 250 
+           C 292 258, 312 270, 312 298 
+           C 312 324, 288 342, 256 342 
+           C 224 342, 202 326, 200 302" 
+        fill="none" 
+        stroke="url(#lensGrad)" 
+        stroke-width="26" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"
+        filter="url(#glowFilter)" />
+
+  <!-- Crisp Core Line Overlay for Monogram "S" -->
+  <path d="M 288 198 
+           C 288 184, 276 174, 256 174 
+           C 230 174, 214 188, 214 208 
+           C 214 232, 234 242, 262 250 
+           C 292 258, 312 270, 312 298 
+           C 312 324, 288 342, 256 342 
+           C 224 342, 202 326, 200 302" 
+        fill="none" 
+        stroke="#FFFFFF" 
+        stroke-width="12" 
+        stroke-linecap="round" 
+        stroke-linejoin="round" />
+
+  <!-- Golden Aperture Prism Flare Points -->
+  <circle cx="340" cy="164" r="8" fill="url(#amberFlare)" />
+  <circle cx="370" cy="180" r="4" fill="#FFFFFF" opacity="0.8" />
+  
+  <!-- Modern Camera Red/Amber Tally Indicator on Top Right -->
+  <circle cx="396" cy="100" r="10" fill="#EF4444" />
+  <circle cx="396" cy="100" r="5" fill="#FECACA" />
+</svg>
