@@ -60,6 +60,114 @@
     return String(raw || '').replace(/[^\d+]/g, '');
   }
 
+  function getPermLabels(u) {
+    var p = (u && u.permissions) || {};
+    var list = [];
+    if (p.admin) list.push('Full Admin Panel Access');
+    if (p.events) list.push('Events (Create & Upload)');
+    if (p.albums) list.push('Master Albums');
+    if (p.privateGalleries) list.push('Private Galleries');
+    if (p.faceSearch) list.push('Search with Face Indexing');
+    return list;
+  }
+
+  function buildWhatsAppMessage(u) {
+    var name = (u.name || 'there').trim();
+    var email = (u.email || '').trim();
+    var perms = getPermLabels(u);
+    var permText = perms.length ? perms.join(', ') : 'Pending assignment';
+    var start = u.accessStartDate || '';
+    var end = u.accessEndDate || '';
+
+    if (u.accessState === 'expired') {
+      return (
+        'Hello ' + name + ',\n' +
+        'This is Zeno Gallery Studio. Your account access (' + email + ') expired on ' + (end || 'recently') + '.\n' +
+        'Your previous work has been safely moved to Past Events in your panel.\n' +
+        'Please reply here if you would like to renew or extend your access.'
+      );
+    }
+    if (u.verificationStatus === 'verified') {
+      return (
+        'Hello ' + name + ',\n' +
+        'This is Zeno Gallery Studio regarding your verified account (' + email + ').\n' +
+        'Granted Access: ' + permText + '\n' +
+        (start && end ? 'Validity: ' + start + ' to ' + end + '\n' : '') +
+        'Open here: ' + (u.permissions && u.permissions.admin && state.adminPanelUrl ? state.adminPanelUrl : 'https://zenogallery.in') + '\n' +
+        'Please let us know if you need any help.'
+      );
+    }
+    return (
+      'Hello ' + name + ',\n' +
+      'This is Zeno Gallery Studio. We received your account verification request (' + email + ').\n' +
+      'Please share the access type (Events / Master Albums / Private Galleries / Face Search) and duration you need so we can verify and activate your account.'
+    );
+  }
+
+  function buildEmailContent(u) {
+    var name = (u.name || 'User').trim();
+    var email = (u.email || '').trim();
+    var perms = getPermLabels(u);
+    var permLines = perms.length
+      ? perms.map(function (item) { return '  - ' + item; }).join('\n')
+      : '  - Standard Verified Account';
+    var start = u.accessStartDate || '—';
+    var end = u.accessEndDate || '—';
+    var isAdmin = Boolean(u.permissions && u.permissions.admin);
+    var loginUrl = isAdmin && state.adminPanelUrl ? state.adminPanelUrl : 'https://zenogallery.in';
+
+    if (u.accessState === 'expired') {
+      return {
+        subject: 'Zeno Gallery — Your Account Access Has Expired (Renewal Info)',
+        body:
+          'Hello ' + name + ',\n\n' +
+          'We are writing to inform you that your Zeno Gallery Studio access for ' + email + ' expired on ' + end + '.\n\n' +
+          'Your live items have been removed from the public website and safely archived inside the "Past Events" tab of your dashboard.\n\n' +
+          'To renew or extend your access dates, please reply to this email or contact us on WhatsApp.\n\n' +
+          'Best regards,\nZeno Gallery Studio\nhttps://zenogallery.in',
+      };
+    }
+
+    if (u.verificationStatus === 'verified') {
+      return {
+        subject: isAdmin
+          ? 'Zeno Gallery — Your Full Admin Panel Access Is Now Active'
+          : 'Zeno Gallery — Your Account Is Verified & Studio Access Is Active',
+        body:
+          'Hello ' + name + ',\n\n' +
+          'Good news! Your Zeno Gallery account (' + email + ') has been verified and activated.\n\n' +
+          'Access Validity: ' + start + ' to ' + end + '\n' +
+          'Granted Permissions:\n' + permLines + '\n\n' +
+          (isAdmin
+            ? 'You can now open the full Zeno Admin Panel directly using this Gmail account:\n' + loginUrl + '\n'
+            : 'Please visit https://zenogallery.in and click your profile avatar in the top bar to open your Studio Dashboard.\n') +
+          '\nNote: After the expiry date (' + end + '), live items are automatically removed from the public website and moved to your Past Events archive.\n\n' +
+          'Best regards,\nZeno Gallery Studio\nhttps://zenogallery.in',
+      };
+    }
+
+    return {
+      subject: 'Zeno Gallery — Verification Request Received',
+      body:
+        'Hello ' + name + ',\n\n' +
+        'Thank you for registering on Zeno Gallery (' + email + '). We have received your verification request.\n\n' +
+        'Please reply to confirm which studio tools and access dates you need so we can activate your account promptly.\n\n' +
+        'Best regards,\nZeno Gallery Studio\nhttps://zenogallery.in',
+    };
+  }
+
+  function buildMailtoHref(u) {
+    var mail = buildEmailContent(u);
+    return (
+      'mailto:' +
+      encodeURIComponent(u.email || '') +
+      '?subject=' +
+      encodeURIComponent(mail.subject) +
+      '&body=' +
+      encodeURIComponent(mail.body)
+    );
+  }
+
   function initials(name, email) {
     var src = String(name || email || 'U').trim();
     var parts = src.split(/\s+/).filter(Boolean);
@@ -240,6 +348,7 @@
       '.zsu-phone-link { text-decoration: none; font-weight: 700; padding: 3px 8px; border-radius: 8px; font-size: 10px; }',
       '.zsu-call { background: #eff6ff; color: #1d4ed8; }',
       '.zsu-wa { background: #ecfdf5; color: #047857; }',
+      '.zsu-mail { background: #eef2ff; color: #4338ca; }',
       '.zsu-badge { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 4px 9px; border-radius: 999px; flex-shrink: 0; }',
       '.zsu-badge-verified { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }',
       '.zsu-badge-expired { background: #ffe4e6; color: #be123c; border: 1px solid #fda4af; }',
@@ -287,6 +396,7 @@
     loading: false,
     error: '',
     notice: '',
+    lastVerifiedUser: null,
     search: '',
     filter: 'all',
     drafts: {},
@@ -419,6 +529,7 @@
         ' to ' +
         data.user.accessEndDate +
         ').';
+      state.lastVerifiedUser = data.user;
     } catch (err) {
       state.error = err.message || 'Could not save access.';
     } finally {
@@ -539,7 +650,27 @@
     html.push('</div>');
 
     if (state.error) html.push('<div class="zsu-alert zsu-alert-err">' + esc(state.error) + '</div>');
-    if (state.notice) html.push('<div class="zsu-alert zsu-alert-ok">' + esc(state.notice) + '</div>');
+    if (state.notice) {
+      html.push('<div class="zsu-alert zsu-alert-ok" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">');
+      html.push('<span>' + esc(state.notice) + '</span>');
+      if (state.lastVerifiedUser) {
+        html.push('<span style="display:inline-flex;flex-wrap:wrap;gap:6px;">');
+        html.push(
+          '<a class="zsu-btn" style="background:#4338ca;color:#fff;border-color:#4338ca;text-decoration:none;padding:6px 12px;" href="' +
+            esc(buildMailtoHref(state.lastVerifiedUser)) +
+            '">✉ Send Verification Email</a>'
+        );
+        html.push(
+          '<a class="zsu-btn" style="background:#059669;color:#fff;border-color:#059669;text-decoration:none;padding:6px 12px;" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
+            esc(normalizeWa(state.lastVerifiedUser.phone || '')) +
+            '?text=' +
+            encodeURIComponent(buildWhatsAppMessage(state.lastVerifiedUser)) +
+            '">WhatsApp User</a>'
+        );
+        html.push('</span>');
+      }
+      html.push('</div>');
+    }
 
     html.push('<div class="zsu-controls">');
     html.push('<input type="search" class="zsu-search" data-zsu-search="1" placeholder="Search by name, email, or phone..." value="' + esc(state.search) + '" />');
@@ -616,11 +747,31 @@
         html.push('<span class="zsu-badge ' + badgeCls + '">' + esc(badgeTxt) + '</span>');
         html.push('</div>');
 
-        if (u.phone) {
+        if (u.phone || u.email) {
           html.push('<div class="zsu-phone-row">');
-          html.push('<span>📞 ' + esc(u.phone) + '</span>');
-          html.push('<a class="zsu-phone-link zsu-call" href="tel:' + esc(normalizeTel(u.phone)) + '">Call</a>');
-          html.push('<a class="zsu-phone-link zsu-wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + esc(normalizeWa(u.phone)) + '">WhatsApp</a>');
+          if (u.phone) {
+            html.push('<span>📞 ' + esc(u.phone) + '</span>');
+            html.push('<a class="zsu-phone-link zsu-call" href="tel:' + esc(normalizeTel(u.phone)) + '">Call</a>');
+            html.push(
+              '<a class="zsu-phone-link zsu-wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/' +
+                esc(normalizeWa(u.phone)) +
+                '?text=' +
+                encodeURIComponent(buildWhatsAppMessage(u)) +
+                '">WhatsApp</a>'
+            );
+          }
+          if (u.email) {
+            html.push(
+              '<a class="zsu-phone-link zsu-mail" href="' +
+                esc(buildMailtoHref(u)) +
+                '">✉ Mail</a>'
+            );
+            html.push(
+              '<button type="button" class="zsu-phone-link" style="background:#f1f5f9;color:#334155;border:none;cursor:pointer;" data-zsu-copymail="' +
+                esc(u.id) +
+                '">Copy Mail</button>'
+            );
+          }
           html.push('</div>');
         }
 
@@ -762,6 +913,22 @@
     root.querySelectorAll('[data-zsu-delete]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         deleteUser(btn.getAttribute('data-zsu-delete'), btn.getAttribute('data-zsu-name'));
+      });
+    });
+
+    root.querySelectorAll('[data-zsu-copymail]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var uid = btn.getAttribute('data-zsu-copymail');
+        var u = state.users.find(function (x) { return x.id === uid; });
+        if (!u) return;
+        var mail = buildEmailContent(u);
+        var full = 'To: ' + u.email + '\nSubject: ' + mail.subject + '\n\n' + mail.body;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(full).then(function () {
+            state.notice = 'Email text copied for ' + u.email + '!';
+            render();
+          });
+        }
       });
     });
   }
